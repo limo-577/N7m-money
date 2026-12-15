@@ -162,6 +162,10 @@ dialog.res{width:min(360px,calc(100vw - 40px));min-width:0;padding:28px 24px 22p
 .gbar{height:8px;margin:7px 0 5px;border-width:1px;border-radius:5px}
 .gnum{gap:4px}.gnum b{font-size:13px}.gnum span{font-size:11.5px}
 .gc.card{padding:12px 14px}.gc .gh .av{width:36px;height:36px;font-size:15px}
+.sr{cursor:pointer}.sr .chev{width:16px;height:16px;flex:none}.sd{margin:0 0 8px 48px;padding:6px 12px;background:#FAF5ED;border-radius:10px}
+.sdr{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:13px;border-bottom:1px dashed #E6DACB}.sdr:last-of-type{border-bottom:0}.sdd{color:var(--t2);white-space:nowrap;font-variant-numeric:tabular-nums}.sdn{flex:1;min-width:0;overflow-wrap:anywhere}.sdr b{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:640px),(max-height:560px){.sd{margin-left:0}}
+.gdue{margin-top:6px;font-size:12px;color:var(--t2)}.gdue.late{color:#B56F72;font-weight:600}
 </style></head><body>
 <div class="app">
 <nav>
@@ -210,7 +214,7 @@ const IC={edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><pat
 const txTable=(L,act)=>L.length?`<table class=bt><tr><th>日期<th>类型<th>备注<th class=r>金额${act?'<th>':''}</tr>${L.map(t=>{const x=t.type=='income',y=t.type=='expense';return `<tr><td class=d>${t.date}<td class=k><span class="tag ${t.type}">${TN[t.type]}</span><td class=n>${esc([t.cat,t.note].filter(Boolean).join(' · '))}<td class="r ${x?'in':y?'ex':''}">${x?'+':y?'-':''}${fmt(t.amount)}${act?`<td class=ac><button class=ib title=编辑 data-a=edit data-id=${t.id}>${IC.edit}</button><button class="ib del" title=删除 data-a=deltx data-id=${t.id}>${IC.del}</button>`:''}</tr>`}).join('')}</table>`:'<p class=s>还没有记录。</p>';
 // ===== 页面 =====
 let page='home',flt=1,viewAcc=null,openDebt=null,F={rows:[]};const P={};
-const homeIn=()=>{const L=S.txs.filter(t=>t.date>=since(1)),G=sg('goals').sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,4);
+const homeIn=()=>{const L=S.txs.filter(t=>t.date>=since(1)),G=sg('goals').sort(gOrd).slice(0,4);
  return hb()+`<div class=g4>${stat('当前个人总资产',fmt(S.accounts.reduce((s,a)=>s+bal(a),0)))}${stat('本月收入',fmt(tot(L,'income')),'in')}${stat('本月支出',fmt(tot(L,'expense')),'ex')}</div>
 <div class=sec>存钱目标</div>${G.length?`<div class=gl>${G.map(gHome).join('')}</div>`:'<p class=s data-a=nav data-id=plan style="cursor:pointer">还没有目标，点这里去新增。</p>'}`};
 
@@ -358,12 +362,12 @@ const gtile=g=>{const c=gCur(g),t=gT(g),p=pct(c,t),col=gcol(g);return `<div clas
 const hb=()=>{const m=mk(),b=bud(m),u=sum(spent(m)),T=b?b.total:0,p=T?u/T*100:0;return `<div class="card hb" data-a=nav data-id=plan style="cursor:pointer"><div class=dh><b>月预算 <span class=tag>${+m.slice(5)}月</span></b>${T?`<span class="${T-u<0?'ex':'in'}">剩余 ${fmt(T-u)}</span>`:''}</div>${T?`${bar(Math.min(100,p),wc(p))}<div class=hbn><span>已用 ${fmt(u)}</span><b>${pcs(p)}</b><span>预算 ${fmt(T)}</span></div>`:'<p class=s style="margin:8px 0 0">本月还没有设置预算，点这里去设置</p>'}</div>`};
 const pBud=()=>{const m=bm||mk(),b=bud(m),u=sum(spent(m)),T=b?b.total:0,p=T?u/T*100:0;
  return `<div class=card><div class=dh><div class=bar style="margin:0;align-items:center"><button class=mini data-a=bmv data-id=-1>‹</button><b>${m} 月预算</b><button class=mini data-a=bmv data-id=1>›</button></div><button class=mini data-a=btot>${T?'修改':'设置'}预算</button></div>${T?`<div class=kv><span>预算</span><b>${fmt(T)}</b></div><div class=kv><span>已使用</span><b>${fmt(u)}</b></div><div class=kv><span>剩余</span><b class="${T-u<0?'ex':'in'}">${fmt(T-u)}</b></div>${bar(Math.min(100,p),wc(p))}<div class=s>使用进度 ${pcs(p)}${p>=100?' · 已超过预算':p>=80?' · 已使用超过 80%':''}</div>`:`<p class=s>这个月还没有设置预算，已花 ${fmt(u)}</p>`}</div>`};
-P.plan=()=>{const G=sg('goals').sort((a,b)=>(b.ts||0)-(a.ts||0)),dn=g=>gT(g)>0&&gCur(g)>=gT(g),A1=G.filter(g=>!dn(g)),D1=G.filter(dn),sv=G.reduce((s,g)=>s+gCur(g),0),tg=G.reduce((s,g)=>s+gT(g),0);
+P.plan=()=>{const G=sg('goals').sort(gOrd),dn=g=>gT(g)>0&&gCur(g)>=gT(g),A1=G.filter(g=>!dn(g)),D1=G.filter(dn),sv=G.reduce((s,g)=>s+gCur(g),0),tg=G.reduce((s,g)=>s+gT(g),0);
  return `<h1>存钱规划</h1>${pBud()}<div class="card gsum"><span>目前一共存了</span><b>${fmt(sv)}</b>${bar(pct(sv,tg),'#B98E63')}<div class=s>${G.length} 个目标 · 已达成 ${D1.length} 个 · 总目标 ${fmt(tg)}</div><div class=s>存入时已从账户扣除，不计入个人总资产</div></div>${A1.length?'<div class=sec>进行中</div>'+A1.map(gcard).join(''):''}${D1.length?'<div class=sec>已达成</div>'+D1.map(gcard).join(''):''}${G.length?'':'<p class=s>还没有目标，新增一个吧。</p>'}<button class=addt data-a=gnew>＋ 再加一个目标</button>`};
 const glog=g=>`<div class=tw><table>${sorted(S.txs.filter(t=>(t.goals||[]).some(e=>e.id==g.id))).map(t=>{const e=t.goals.find(e=>e.id==g.id);return `<tr><td>${t.date}<td class="r ${e.amt<0?'ex':'in'}">${e.amt<0?'-':'+'}${fmt(Math.abs(e.amt))}<td class=s>${t.type=='income'?'来自收入分配':esc(an(t.lines[0].a))}<td>${t.type=='income'?'':`<button class=mini data-a=deltx data-id=${t.id}>删除</button>`}</tr>`}).join('')||'<tr><td class=s>还没有存取记录'}</table></div>`;
-const goalForm=g=>ask(g?'修改目标':'新增目标',[{k:'name',l:'目标名称',v:g?.name},{k:'type',l:'目标类型（可在设置里管理）',o:[...gTypes(),g?.type].filter((x,i,a)=>x&&a.indexOf(x)==i).map(x=>[x,x]),v:g?.type},{k:'target',l:'目标金额（€）',v:g?cs(gT(g)):''},...(g&&gBase(g)>0?[{k:'base',l:'旧记录金额（€，当时没有从账户扣款；可改为 0 后重新存入）',v:cs(gBase(g))}]:[])],async v=>{
+const goalForm=g=>ask(g?'修改目标':'新增目标',[{k:'name',l:'目标名称',v:g?.name},{k:'type',l:'目标类型（可在设置里管理）',o:[...gTypes(),g?.type].filter((x,i,a)=>x&&a.indexOf(x)==i).map(x=>[x,x]),v:g?.type},{k:'target',l:'目标金额（€）',v:g?cs(gT(g)):''},{k:'due',l:'截止日期（选填，比如房租要交的日子）',t:'date',v:g?.due||''},...(g&&gBase(g)>0?[{k:'base',l:'旧记录金额（€，当时没有从账户扣款；可改为 0 后重新存入）',v:cs(gBase(g))}]:[])],async v=>{
  const t=pm(v.target),b=v.base!=null?pm(v.base):null;if(!v.name.trim())return'请填写目标名称';if(!t||t<=0)return'请填写目标金额';if(v.base!=null&&b==null)return'金额格式不对';
- await put('goals',{...g,id:g?.id||uid(),name:v.name.trim(),type:v.type||'',target:t,saved:g?(b!=null?b:gBase(g)):0,debtId:'',ts:g?.ts||Date.now()});render()});
+ await put('goals',{...g,id:g?.id||uid(),name:v.name.trim(),type:v.type||'',target:t,due:v.due||'',saved:g?(b!=null?b:gBase(g)):0,debtId:'',ts:g?.ts||Date.now()});render()});
 A.gnew=()=>goalForm();A.gedit=id=>goalForm(gs(id));
 A.gadd=id=>{const g=gs(id);ask('存入 / 取出 · '+g.name,[{k:'op',l:'操作',o:[['add','存入目标（从账户扣款）'],['sub','取出到账户']]},{k:'acc',l:'账户',o:accs().map(a=>[a.id,a.name+'（余额 '+fmt(bal(a))+'）'])},{k:'amt',l:'金额（€）'},{k:'date',l:'日期',t:'date',v:today()}],async v=>{const m=pm(v.amt),a=S.accounts.find(x=>x.id==v.acc),add=v.op=='add';if(!m||m<=0)return'请填写正确金额';if(!a||!v.date)return'请选择账户和日期';if(add&&m>bal(a))return'账户余额不足（'+fmt(bal(a))+'）';if(!add&&m>gTx(g))return'最多只能取出 '+fmt(gTx(g))+'（旧记录金额请在「修改」里调整）';
  const was=gCur(gs(id));await putTx({id:uid(),ts:Date.now(),date:v.date,type:add?'save':'unsave',amount:m,note:g.name,cat:'',lines:[{a:a.id,d:add?-m:m}],debts:[],goals:[{id,amt:add?m:-m}]});const done=add&&was<gT(g)&&gCur(gs(id))>=gT(g);render();toast(done?'恭喜！目标「'+g.name+'」已达成':add?'已存入目标':'已取出到账户')})};
@@ -436,18 +440,17 @@ function stData(){const[a,b]=stRange(),m={};
  else if(stKind=='out'){const x=caStats(a,b);Object.assign(m,x.by);x.fi.forEach(([n,v])=>m[n]=(m[n]||0)+v)}
  else sg('calEntries').filter(e=>e.kind=='in'&&e.date>=a&&e.date<=b).forEach(e=>m[e.cat]=(m[e.cat]||0)+e.amt);
  return Object.entries(m).filter(([,v])=>v>0).sort((p,q)=>q[1]-p[1])}
-const statHTML=()=>{let L=stData();const T=L.reduce((s,[,v])=>s+v,0),y=stM.slice(0,4),lab=stMode=='y'?y+'年':y+'年'+(+stM.slice(5))+'月',chip=(a,id,l,on)=>`<button class="chip${on?' on':''}" data-a=${a} data-id=${id}>${l}</button>`;
- if(L.length>8){const r=L.slice(7).reduce((s,[,v])=>s+v,0);L=[...L.slice(0,7),['其余项目',r]]}
- let R=0;const dn=T?`<svg viewBox="0 0 42 42" class=donut><circle cx=21 cy=21 r=15.9155 fill=none stroke="#F0E8DD" stroke-width=6 />${L.map(([n,v],i)=>{const p=v/T*100,c=`<circle cx=21 cy=21 r=15.9155 fill=none stroke="${PAL[i%8]}" stroke-width=6 stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${25-R}"/>`;R+=p;return c}).join('')}</svg>`:'';
+const statHTML=()=>{let L=stList();const T=L.reduce((s,[,v])=>s+v,0),y=stM.slice(0,4),lab=stMode=='y'?y+'年':y+'年'+(+stM.slice(5))+'月',chip=(a,id,l,on)=>`<button class="chip${on?' on':''}" data-a=${a} data-id=${id}>${l}</button>`;
+  let R=0;const dn=T?`<svg viewBox="0 0 42 42" class=donut><circle cx=21 cy=21 r=15.9155 fill=none stroke="#F0E8DD" stroke-width=6 />${L.map(([n,v],i)=>{const p=v/T*100,c=`<circle cx=21 cy=21 r=15.9155 fill=none stroke="${PAL[i%8]}" stroke-width=6 stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${25-R}"/>`;R+=p;return c}).join('')}</svg>`:'';
  return `<div class="seg tabs" style="margin:0 0 12px"><button class="${stKind=='out'?'on':''}" data-a=stk data-id=out>支出</button><button class="${stKind=='in'?'on':''}" data-a=stk data-id=in>收入</button></div>
 <div class=bar style="margin:0 0 12px;align-items:center">${chip('stm','m','月',stMode=='m')}${chip('stm','y','年',stMode=='y')}<span style="width:8px"></span>${chip('sts','bill','账单数据',stSrc=='bill')}${chip('sts','cal','日历数据',stSrc=='cal')}</div>
 <div class=card><div class=dh style="align-items:center"><button class=mini data-a=stmv data-id=-1>‹</button><b>${lab}</b><span class=nw><button class=mini data-a=stmv data-id=0>${stMode=='y'?'本年':'本月'}</button> <button class=mini data-a=stmv data-id=1>›</button></span></div>
-${T?`<div class=dnw><div class=dnc>${dn}<div class=dnt><span class=s>${stKind=='out'?'总支出':'总收入'}</span><b>${fmt(T)}</b></div></div><div class=lg>${L.map(([n,v],i)=>`<div><i style="background:${PAL[i%8]}"></i><span>${esc(n)}</span><b>${pcs(v/T*100)}</b></div>`).join('')}</div></div>${L.map(([n,v],i)=>`<div class=sr><i class=av style="background:${PAL[i%8]}55">${esc([...n][0]||'?')}</i><div class=sm><div class=dh><span>${esc(n)} <span class=s>${pcs(v/T*100)}</span></span><b>${fmt(v)}</b></div><div class=pb><i style="width:${v/L[0][1]*100}%;background:${PAL[i%8]}"></i></div></div></div>`).join('')}`:'<p class=s style="margin:16px 0 4px;text-align:center">这个周期还没有数据</p>'}
+${T?`<div class=dnw><div class=dnc>${dn}<div class=dnt><span class=s>${stKind=='out'?'总支出':'总收入'}</span><b>${fmt(T)}</b></div></div><div class=lg>${L.map(([n,v],i)=>`<div><i style="background:${PAL[i%8]}"></i><span>${esc(n)}</span><b>${pcs(v/T*100)}</b></div>`).join('')}</div></div>${L.map(([n,v],i)=>`<div class=sr data-a=stx data-id=${i}><i class=av style="background:${PAL[i%8]}55">${esc([...n][0]||'?')}</i><div class=sm><div class=dh><span>${esc(n)} <span class=s>${pcs(v/T*100)}</span></span><b>${fmt(v)}</b></div><div class=pb><i style="width:${v/L[0][1]*100}%;background:${PAL[i%8]}"></i></div></div><svg class="chev${stOpen===n?' up':''}" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>${stOpen===n?stDet(n):''}`).join('')}`:'<p class=s style="margin:16px 0 4px;text-align:center">这个周期还没有数据</p>'}
 ${stSrc=='cal'?'<p class=s style="margin:8px 0 0">数据来自「收入日历」：收入按类别（每周工资、每月工资、加班费…），支出含每月固定费用折算。</p>':''}</div>`};
 P.bill=()=>`<h1>账单</h1><div class="seg tabs" style="margin:0 0 14px"><button class="${billTab=='list'?'on':''}" data-a=btab data-id=list>明细</button><button class="${billTab=='stat'?'on':''}" data-a=btab data-id=stat>统计</button></div>`+(billTab=='stat'?statHTML():`<div id=list>${listHTML()}</div>`);
 P.home=()=>'<div class=homew>'+homeIn()+'</div>';
-A.btab=id=>{billTab=id;render()};A.stk=id=>{stKind=id;render()};A.sts=id=>{stSrc=id;render()};A.stm=id=>{stMode=id;render()};
-A.stmv=n=>{stM=+n?addM(stM,stMode=='y'?12*+n:+n):mk();render()};
+A.btab=id=>{billTab=id;render()};A.stk=id=>{stKind=id;stOpen=null;render()};A.sts=id=>{stSrc=id;stOpen=null;render()};A.stm=id=>{stMode=id;stOpen=null;render()};
+A.stmv=n=>{stM=+n?addM(stM,stMode=='y'?12*+n:+n):mk();stOpen=null;render()};
 // ===== 保存结果弹窗：只有数据读回确认已写入才显示成功；失败显示明显错误 =====
 function resDlg(ok,html,title){const d=document.createElement('dialog');d.id=ok?'okdlg':'errdlg';d.className='res '+(ok?'ok':'bad');
  d.innerHTML=`<div class=ri>${ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</div><h2>${title}</h2><div class=okx>${html}</div><button type=button class=btn data-a=resx>知道了</button>`;
@@ -456,9 +459,22 @@ A.resx=(id,b)=>b.closest('dialog').close();
 const okHtml=r=>{const x=r.type=='income';return `<b class="amt ${x?'in':'ex'}">${x?'+ ':'- '}${fmt(r.amount)}</b><div class=rk><span class=s>类型</span><b>${x?'收入':'支出'}</b></div><div class=rk><span class=s>类别</span><b>${esc(r.cat||'未分类')}</b></div><div class=rk><span class=s>日期</span><b>${r.date}</b></div>`};
 const actR=async f=>{try{await f()}catch(e){console.error(e);resDlg(false,`<p>这笔记录<b>没有保存</b>，请检查后重试。</p><p class=s>${esc(String(e&&e.message||e))}</p>`,'保存失败')}};
 // ===== 存钱目标卡片（首页与存钱页共用）：月份、已存、差额、百分比、目标 =====
-const gInfo=(g,withType)=>{const c=gCur(g),t=gT(g),p=pct(c,t),col=gcol(g),mo=g.ts?(new Date(g.ts).getMonth()+1)+'月':'';
- return `<div class=gct><b>${esc(g.name)}</b>${withType&&g.type?` <span class=tag>${esc(g.type)}</span>`:''}${mo?`<span class=gtag>${mo}</span>`:''}</div><div class=gbar><i style="width:${p}%;background:${col}"></i></div><div class=gnum><div><b>${fmt(c)}</b><span>已存</span></div><div class=mid><b>${pcs(p)}</b><span>差额 ${fmt(Math.max(0,t-c))}</span></div><div><b>${fmt(t)}</b><span>目标</span></div></div>`};
+const gInfo=(g,withType)=>{const c=gCur(g),t=gT(g),p=pct(c,t),col=gcol(g),mo=g.ts?(new Date(g.ts).getMonth()+1)+'月':'',du=g.due&&!(t>0&&c>=t)?dueTxt(g):null;
+ return `<div class=gct><b>${esc(g.name)}</b>${withType&&g.type?` <span class=tag>${esc(g.type)}</span>`:''}${mo?`<span class=gtag>${mo}</span>`:''}</div><div class=gbar><i style="width:${p}%;background:${col}"></i></div><div class=gnum><div><b>${fmt(c)}</b><span>已存</span></div><div class=mid><b>${pcs(p)}</b><span>差额 ${fmt(Math.max(0,t-c))}</span></div><div><b>${fmt(t)}</b><span>目标</span></div></div>${du?`<div class="gdue${du.late?' late':''}">${du.t}</div>`:''}`};
 const gHome=g=>`<div class=gcard data-a=nav data-id=plan><i class=av style="background:${gcol(g)}44">${esc([...g.name][0]||'?')}</i><div class=gcm>${gInfo(g)}</div></div>`;
+// ---- 统计明细：点击类别展开/收起，看具体每一笔 ----
+let stOpen=null,stRest=[];
+function stList(){let L=stData();stRest=[];if(L.length>8){stRest=L.slice(7).map(x=>x[0]);const r=L.slice(7).reduce((s,[,v])=>s+v,0);L=[...L.slice(0,7),['其余项目',r]]}return L}
+function stDetail(name){const[a,b]=stRange(),names=name=='其余项目'?stRest:[name],multi=names.length>1,out=[];
+ if(stSrc=='bill')S.txs.filter(t=>t.date>=a&&t.date<=b&&t.type==(stKind=='out'?'expense':'income')&&names.includes(t.cat||'未分类')).forEach(t=>out.push({date:t.date,amt:t.amount,note:t.note,cat:multi?(t.cat||'未分类'):''}));
+ else{sg('calEntries').filter(e=>e.kind==(stKind=='out'?'out':'in')&&e.date>=a&&e.date<=b&&names.includes(e.cat)).forEach(e=>out.push({date:e.date,amt:e.amt,note:e.note,cat:multi?e.cat:''}));
+  if(stKind=='out')caStats(a,b).fi.filter(([n])=>names.includes(n)).forEach(([n,v])=>out.push({date:'每月固定费用',amt:v,note:'按所选周期折算',cat:multi?n:''}))}
+ const isD=x=>/^\d/.test(x.date);return out.sort((p,q)=>(isD(q)-isD(p))||String(q.date).localeCompare(String(p.date))||q.amt-p.amt)}
+const stDet=n=>{const D=stDetail(n);return `<div class=sd>${D.length?D.map(d=>`<div class=sdr><span class=sdd>${d.date}</span><span class=sdn>${esc(d.note||'（无备注）')}${d.cat?` <span class=s>· ${esc(d.cat)}</span>`:''}</span><b>${fmt(d.amt)}</b></div>`).join('')+`<div class="s" style="padding-top:4px">共 ${D.length} 笔</div>`:'<div class=s>没有明细</div>'}</div>`};
+A.stx=i=>{const k=stList()[+i][0];stOpen=stOpen===k?null:k;render()};
+// ---- 存钱目标截止日期 ----
+const dueTxt=g=>{const n=Math.round((caP(g.due)-caP(today()))/864e5),[y,m,d]=g.due.split('-'),lab=(y==today().slice(0,4)?'':y+'年')+(+m)+'月'+(+d)+'日';return{t:'截止 '+lab+' · '+(n>0?'还剩 '+n+' 天':n==0?'今天截止':'已过期 '+(-n)+' 天'),late:n<=7}};
+const gOrd=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(b.ts||0)-(a.ts||0); // 截止日期近的排前面，没有截止日期的在后
 document.addEventListener('change',e=>{if(e.target.id=='cra'||e.target.id=='crb'){calR={a:$('#cra').value,b:$('#crb').value};render()}});
 {const _s=A.save; // 保存（新增或编辑弹窗）
  let busy=0;A.save=async()=>{if(busy)return;busy=1;const pre=Object.fromEntries(sg('goals').map(g=>[g.id,gCur(g)]));try{await _s();sg('goals').forEach(g=>{if(pre[g.id]!=null&&pre[g.id]<gT(g)&&gCur(g)>=gT(g)){toast('恭喜！目标「'+g.name+'」已达成');const x=$('#okdlg .okx');if(x&&x.insertAdjacentHTML)x.insertAdjacentHTML('beforeend','<p class=in>恭喜！目标「'+esc(g.name)+'」已达成</p>')}})}finally{busy=0}}} // 防止连点重复记账
