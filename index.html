@@ -166,6 +166,19 @@ dialog.res{width:min(360px,calc(100vw - 40px));min-width:0;padding:28px 24px 22p
 .sdr{display:flex;gap:10px;align-items:baseline;padding:6px 0;font-size:13px;border-bottom:1px dashed #E6DACB}.sdr:last-of-type{border-bottom:0}.sdd{color:var(--t2);white-space:nowrap;font-variant-numeric:tabular-nums}.sdn{flex:1;min-width:0;overflow-wrap:anywhere}.sdr b{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:640px),(max-height:560px){.sd{margin-left:0}}
 .gdue{margin-top:6px;font-size:12px;color:var(--t2)}.gdue.late{color:#B56F72;font-weight:600}
+.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:4;display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 14px;background:#FFF4EF;border:1px solid #E8CFC9;border-radius:14px;box-shadow:0 6px 18px #6b504a22;font-size:14px}.selbar.off{display:none}.selbar b{font-variant-numeric:tabular-nums}
+.bt .cb{width:30px;padding-right:0}.cbh{width:30px}.cbw{display:inline-flex;padding:6px;cursor:pointer}.cbw input{width:18px;height:18px;min-height:0;padding:0;margin:0;border:0;border-radius:4px;accent-color:#B5686F}
+dialog.cc{width:min(380px,calc(100vw - 24px));min-width:0;padding:18px;border:0;border-radius:20px;box-shadow:0 20px 60px #3a2d2866;text-align:center}dialog.cc::backdrop{background:#2f2622a6}.cc h3{margin:0 0 12px;font-size:17px}
+.cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;margin-bottom:12px}.cg>div{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding:8px 2px;border-radius:12px;background:#FAF5ED}.cg span{font-size:12px;color:var(--t2)}.cg b{font-size:clamp(15px,5vw,24px);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cg .chg{background:#E1EFE5}.cg .chg b{color:#2B7A52;font-size:clamp(16px,5.4vw,26px)}.cg .chg span{color:#4C8A68}.cg .chg.neg{background:#F8E4E3}.cg .chg.neg b{color:#B5535B}
+.cir{display:flex;gap:8px;align-items:center;margin-bottom:10px}.cir input{flex:1;min-width:0;text-align:center;font-size:18px;min-height:46px}
+.ckp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ckp button{height:52px;border:0;border-radius:12px;background:#F6EFE5;color:var(--t);font:inherit;font-size:22px;cursor:pointer}.ckp button:active{filter:brightness(.94)}.cc .cl{display:block;width:100%;margin-top:12px;min-height:44px}
+@media(max-width:640px),(max-height:560px){.bt tr{grid-template-columns:26px auto auto minmax(0,1fr) 32px 32px;gap:2px 4px}.bt .cb{grid-column:1;grid-row:1;width:auto;padding:0}.bt .d{grid-column:2}.bt .k{grid-column:3}.bt .r{grid-column:4}.bt .ac .ib{width:32px;height:32px}.bt .ac .ib:nth-child(1){grid-column:5}.bt .ac .ib:nth-child(2){grid-column:6}.bt .n{grid-column:2/-1}.bt .cb:empty{display:block}}
+[hidden]{display:none!important}
+.seg button.on[data-id=recycle]{background:#E3EEF3;color:#3E6B84;font-weight:600}.seg button.on[data-id=transfer]{background:#EFEAF6;color:#6A5A8C;font-weight:600}
+#fcard.recycle{border-top:2px solid #7FA7BE}#fcard.transfer{border-top:2px solid #A99BC9}
+.tag.recycle{background:#E3EEF3;color:#3E6B84}.tag.transfer,.tag.atm{background:#EFEAF6;color:#6A5A8C}.r.rec{color:#4E87A3}
+@media(max-width:479px){.fw .seg button{font-size:13px;letter-spacing:0;padding:11px 0}.bt .tag{padding:1px 5px}}
 </style></head><body>
 <div class="app">
 <nav>
@@ -184,7 +197,7 @@ const pm=s=>{s=String(s??'').trim().replace(',','.');if(!/^\d+(\.\d{1,2})?$/.tes
  const[i,d='']=s.split('.');return +i*100+ +(d+'00').slice(0,2)}; // 文本 -> 整数分
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ds(new Date()),since=n=>{const d=new Date();return ds(new Date(d.getFullYear(),d.getMonth()-(n-1),1))};
-const TN={income:'收入',expense:'支出',transfer:'转账',atm:'取现',repay:'还款',save:'存入目标',unsave:'取出目标'};
+const TN={income:'收入',expense:'支出',transfer:'账户转账',recycle:'资产回收',atm:'取现',repay:'还款',save:'存入目标',unsave:'取出目标'};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2800)};
 const act=async f=>{try{await f()}catch(e){toast(String(e&&e.message||e));console.error(e)}};
 // ===== IndexedDB =====
@@ -211,29 +224,29 @@ const dest=t=>t.type=='transfer'||t.type=='atm'?an(t.lines.find(l=>l.d<0).a)+' �
  :t.type=='expense'?t.lines.map(l=>an(l.a)+' '+fmt(-l.d)).join('、'):an(t.lines[0].a)+'（'+who(t.debts[0].id)+'）';
 const stat=(l,v,c)=>`<div class="card stat"><span>${l}</span><b class="${c||''}">${v}</b></div>`;
 const IC={edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>'};
-const txTable=(L,act)=>L.length?`<table class=bt><tr><th>日期<th>类型<th>备注<th class=r>金额${act?'<th>':''}</tr>${L.map(t=>{const x=t.type=='income',y=t.type=='expense';return `<tr><td class=d>${t.date}<td class=k><span class="tag ${t.type}">${TN[t.type]}</span><td class=n>${esc([t.cat,t.note].filter(Boolean).join(' · '))}<td class="r ${x?'in':y?'ex':''}">${x?'+':y?'-':''}${fmt(t.amount)}${act?`<td class=ac><button class=ib title=编辑 data-a=edit data-id=${t.id}>${IC.edit}</button><button class="ib del" title=删除 data-a=deltx data-id=${t.id}>${IC.del}</button>`:''}</tr>`}).join('')}</table>`:'<p class=s>还没有记录。</p>';
+const txTable=(L,act)=>L.length?`<table class=bt><tr>${act?'<th class=cbh>':''}<th>日期<th>类型<th>备注<th class=r>金额${act?'<th>':''}</tr>${L.map(t=>{const x=t.type=='income',y=t.type=='expense',rc=t.type=='recycle';return `<tr>${act?`<td class=cb>${y?`<label class=cbw><input type=checkbox data-a=sel data-id=${t.id}${selTx.has(t.id)?' checked':''}></label>`:''}`:''}<td class=d>${t.date}<td class=k><span class="tag ${t.type}">${TN[t.type]}</span><td class=n>${esc(bDesc(t))}<td class="r ${x?'in':y?'ex':rc?'rec':''}">${x||rc?'+':y?'-':''}${fmt(t.amount)}${act?`<td class=ac><button class=ib title=编辑 data-a=edit data-id=${t.id}>${IC.edit}</button><button class="ib del" title=删除 data-a=deltx data-id=${t.id}>${IC.del}</button>`:''}</tr>`}).join('')}</table>`:'<p class=s>还没有记录。</p>';
 // ===== 页面 =====
 let page='home',flt=1,viewAcc=null,openDebt=null,F={rows:[]};const P={};
 const homeIn=()=>{const L=S.txs.filter(t=>t.date>=since(1)),G=sg('goals').sort(gOrd).slice(0,4);
  return hb()+`<div class=g4>${stat('当前个人总资产',fmt(S.accounts.reduce((s,a)=>s+bal(a),0)))}${stat('本月收入',fmt(tot(L,'income')),'in')}${stat('本月支出',fmt(tot(L,'expense')),'ex')}</div>
 <div class=sec>存钱目标</div>${G.length?`<div class=gl>${G.map(gHome).join('')}</div>`:'<p class=s data-a=nav data-id=plan style="cursor:pointer">还没有目标，点这里去新增。</p>'}`};
 
-P.rec=()=>`<h1>收支记账</h1><div class="card" id=fcard><div class=fw><div class=seg><button data-a=type data-id=expense>支出</button><button data-a=type data-id=income>收入</button></div><div class=ff><div class=fg><label>日期<input type=date id=fd></label><label>金额（€）<input id=fa inputmode=decimal placeholder="0.00"></label><label>分类<select id=fc></select></label><label>备注（选填）<input id=fn></label></div><div id=alloc></div></div></div><button class="btn big" data-a=save>记下这笔</button></div>`;
-function listHTML(){const L=sorted(S.txs.filter(t=>t.date>=since(flt)&&(t.type=='income'||t.type=='expense'))),i=tot(L,'income'),e=tot(L,'expense');
- return `<div class=card><h3>账单记录</h3><div class=bar style="margin:0 0 12px">${[[1,'本月'],[3,'近3个月'],[6,'近6个月'],[12,'近1年']].map(([n,l])=>`<button class="chip${flt==n?' on':''}" data-a=flt data-id=${n}>${l}</button>`).join('')}</div><div class=g3 style="margin:0 0 6px">${stat('总收入',fmt(i),'in')}${stat('总支出',fmt(e),'ex')}${stat('收支结余',fmt(i-e),i-e<0?'ex':'in')}</div>${txTable(L,true)}</div>`}
+P.rec=()=>`<h1>收支记账</h1><div class="card" id=fcard><div class=fw><div class=seg><button data-a=type data-id=expense>支出</button><button data-a=type data-id=income>收入</button><button data-a=type data-id=recycle>资产回收</button><button data-a=type data-id=transfer>转账</button></div><div class=ff><div class=fg><label>日期<input type=date id=fd></label><label>金额（€）<input id=fa inputmode=decimal placeholder="0.00"></label><label id=fcl>分类<select id=fc></select></label><label id=fil hidden>物品名称<input id=fi placeholder="如：手机、电脑"></label><label>备注（选填）<input id=fn></label></div><div id=alloc></div></div></div><button class="btn big" data-a=save>记下这笔</button></div>`;
+function listHTML(){const P0=S.txs.filter(t=>t.date>=since(flt)),i=tot(P0,'income'),e=tot(P0,'expense'),L=sorted(P0.filter(t=>BT_MAP[billType].includes(t.type)));
+ return `${selBarHTML()}<div class=card><h3>账单记录</h3><div class=bar style="margin:0 0 12px">${[[1,'本月'],[3,'近3个月'],[6,'近6个月'],[12,'近1年']].map(([n,l])=>`<button class="chip${flt==n?' on':''}" data-a=flt data-id=${n}>${l}</button>`).join('')}</div><div class=bar style="margin:0 0 12px">${[['all','全部'],['income','收入'],['expense','支出'],['recycle','资产回收'],['transfer','转账']].map(([k,l])=>`<button class="chip${billType==k?' on':''}" data-a=btype data-id=${k}>${l}</button>`).join('')}</div><div class=g3 style="margin:0 0 6px">${stat('总收入',fmt(i),'in')}${stat('总支出',fmt(e),'ex')}${stat('收支结余',fmt(i-e),i-e<0?'ex':'in')}</div>${txTable(L,true)}</div>`}
 const renderList=()=>{const l=$('#list');if(l)l.innerHTML=listHTML()};
 const cashAcc=()=>S.accounts.find(a=>a.id=='acc_cash')||S.accounts.find(a=>a.name=='现金');
 const isCash=a=>!!cashAcc()&&a.id==cashAcc().id;
 const dKey=()=>F.type=='income'?'a:'+(accs().find(a=>!isCash(a))||accs()[0]).id:accs()[0].id;
-function renderAlloc(){const inc=F.type=='income';if(!inc){$('#alloc').innerHTML=`<label>付款账户<select data-i=0>${accs().map(a=>`<option value="${a.id}"${a.id==F.rows[0].t?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`;return}
+function renderAlloc(){const inc=F.type=='income';if(!inc){const sel=(i,l)=>`<label>${l}<select data-i=${i}>${accs().map(a=>`<option value="${a.id}"${a.id==(F.rows[i]||{}).t?' selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`;$('#alloc').innerHTML=F.type=='transfer'?`<div class=fg style="margin:0">${sel(0,'转出账户')}${sel(1,'转入账户')}</div>`:sel(0,F.type=='recycle'?'收款账户':'付款账户');return}
  const opts=v=>accs().filter(a=>!inc||!isCash(a)).map(a=>{const k=inc?'a:'+a.id:a.id;return `<option value="${k}"${k==v?' selected':''}>${esc(a.name)}</option>`}).join('')+(inc?sg('goals').map(g=>{const k='g:'+g.id;return `<option value="${k}"${k==v?' selected':''}>存入目标：${esc(g.name)}</option>`}).join('')+S.debts.filter(d=>d.dir=='owe'&&left(d,F.id)>0).map(d=>{const k='d:'+d.id;return `<option value="${k}"${k==v?' selected':''}>偿还欠款：${esc(d.who)}（剩${fmt(left(d,F.id))}）</option>`}).join(''):'');
  $('#alloc').innerHTML=`<div class=s>${inc?'这笔收入放到哪里？可拆成多份、还欠款或存入目标，没分完的部分自动计入现金':'用哪个账户付款？多个账户一起付可以再分一份'}</div>`+F.rows.map((r,i)=>`<div class=ar><select data-i=${i}>${opts(r.t)}</select><input data-i=${i} inputmode=decimal placeholder="金额" value="${esc(r.a)}"><button class=mini data-a=fill data-id=${i}>补齐</button>${F.rows.length>1?`<button class=mini data-a=rdel data-id=${i}>×</button>`:''}</div>`).join('')+`<button class=mini data-a=radd>＋ 再分一份</button><div id=sumb></div>`;sumHTML()}
 function sumHTML(){const T=amtVal()||0,R=T-F.rows.reduce((s,r)=>s+(pm(r.a)||0),0);
  $('#sumb').innerHTML=`<div class=sum><span>${F.type=='income'?'收入总额':'支出总额'} <b>${fmt(T)}</b></span><span>已分配 <b>${fmt(T-R)}</b></span><span class="${R<0||(R&&F.type!='income')?'ex':'in'}">${R<0?'超出':F.type=='income'?'自动计入现金':'未分配'} <b>${fmt(Math.abs(R))}</b></span></div>`}
-function setType(t,keep){F.type=t;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.id==t));{const c=$('#fcard');if(c)c.className='card '+t}
+function setType(t,keep){F.type=t;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.id==t));{const c=$('#fcard');if(c)c.className='card '+t}{const a=$('#fcl'),b=$('#fil');if(a)a.hidden=t=='recycle'||t=='transfer';if(b)b.hidden=t!='recycle'}
  $('#fc').innerHTML='<option value="">（不选分类）</option>'+S.cats.filter(c=>c.type==t).map(c=>`<option>${esc(c.name)}</option>`).join('');
- if(!keep)F.rows=[{t:dKey(),a:t=='income'?'':$('#fa').value}];renderAlloc()}
-function resetForm(){F.id=null;$('#fa').value='';$('#fn').value='';$('#fd').value=today();setType(F.type)}
+ if(!keep)F.rows=t=='transfer'?[{t:accs()[0].id,a:''},{t:(accs()[1]||accs()[0]).id,a:''}]:[{t:dKey(),a:t=='income'?'':$('#fa').value}];renderAlloc()}
+function resetForm(){F.id=null;{const i=$('#fi');if(i)i.value=''}$('#fa').value='';$('#fn').value='';$('#fd').value=today();setType(F.type)}
 function initForm(){F={type:'expense',id:null,rows:[]};$('#fd').value=today();setType('expense');bindForm()}
 function bindForm(){$('#fa').oninput=()=>{if(F.type!='income'&&F.rows.length==1)F.rows[0].a=$('#fa').value;renderAlloc()};
  $('#alloc').oninput=e=>{if(e.target.tagName=='INPUT'){F.rows[e.target.dataset.i].a=e.target.value;sumHTML()}};
@@ -243,7 +256,7 @@ const refresh=()=>page=='rec'?renderList():render();
 P.acc=()=>{if(viewAcc){const a=S.accounts.find(x=>x.id==viewAcc);if(!a){viewAcc=null;return P.acc()}let run=a.opening;
   const rows=S.txs.filter(t=>t.lines.some(l=>l.a==a.id)).sort((x,y)=>x.date.localeCompare(y.date)||x.ts-y.ts).map(t=>{const d=t.lines.filter(l=>l.a==a.id).reduce((s,l)=>s+l.d,0);run+=d;return{t,d,run}}).reverse();
   const lb=(t,d)=>t.type=='transfer'?(d<0?'转出':'转入'):t.type=='atm'?(d<0?'取现':'取现转入'):TN[t.type];
-  return `<h1>${esc(a.name)} 的流水</h1><div class=bar><button class="btn ghost" data-a=back>← 返回账户</button></div><div class=card><div class=big>当前余额 ${fmt(bal(a))}</div><div class=tw><table class=lt><tr><th>日期<th>类型<th>备注<th class=r>金额<th class=r>余额<th></tr>${rows.map(({t,d,run})=>`<tr><td class=nw>${t.date}<td><span class="tag ${t.type}">${lb(t,d)}</span><td>${esc([t.cat,t.note].filter(Boolean).join(' · '))}<td class="r ${d<0?'ex':'in'}">${d<0?'-':'+'}${fmt(Math.abs(d))}<td class=r>${fmt(run)}<td><button class=mini data-a=deltx data-id=${t.id}>删除</button></tr>`).join('')}<tr><td colspan=4 class=s>期初余额<td class=r>${fmt(a.opening)}<td></tr></table></div></div>`}
+  return `<h1>${esc(a.name)} 的流水</h1><div class=bar><button class="btn ghost" data-a=back>← 返回账户</button></div><div class=card><div class=big>当前余额 ${fmt(bal(a))}</div><div class=tw><table class=lt><tr><th>日期<th>类型<th>备注<th class=r>金额<th class=r>余额<th></tr>${rows.map(({t,d,run})=>`<tr><td class=nw>${t.date}<td><span class="tag ${t.type}">${lb(t,d)}</span><td>${esc(bDesc(t))}<td class="r ${d<0?'ex':'in'}">${d<0?'-':'+'}${fmt(Math.abs(d))}<td class=r>${fmt(run)}<td><button class=mini data-a=deltx data-id=${t.id}>删除</button></tr>`).join('')}<tr><td colspan=4 class=s>期初余额<td class=r>${fmt(a.opening)}<td></tr></table></div></div>`}
  return `<h1>个人资产</h1><div class="card stat" style="margin-bottom:16px"><span>个人总资产（不含存钱目标）</span><b>${fmt(S.accounts.reduce((s,a)=>s+bal(a),0))}</b></div><div class=bar style="margin:0 0 16px"><button class=btn data-a=anew>＋ 新增账户</button></div><div class=g4>${accs().map(a=>`<div class="card acc"><b>${esc(a.name)}</b><div class=big>${fmt(bal(a))}</div><div class=s>${esc([a.bank,a.tail&&'尾号'+a.tail,a.note].filter(Boolean).join(' · '))}&nbsp;</div><div class="bar nw"><button class=mini data-a=aview data-id=${a.id}>流水</button><button class=mini data-a=aedit data-id=${a.id}>修改</button><button class=mini data-a=adel data-id=${a.id}>删除</button></div></div>`).join('')}</div>`};
 // 欠款页
 const dlog=d=>{const L=sorted(S.txs.filter(t=>(t.debts||[]).some(e=>e.id==d.id)));return `<div class=tw><table>${L.map(t=>{const e=t.debts.find(e=>e.id==d.id);return `<tr><td>${t.date}<td class=r>${fmt(e.amt)}<td class=s>${t.type=='repay'?esc(an(t.lines[0].a)):'来自收入分配'}<td>${t.type=='repay'?`<button class=mini data-a=deltx data-id=${t.id}>删除</button>`:''}</tr>`}).join('')||'<tr><td class=s>还没有还款记录'}</table></div>`};
@@ -272,7 +285,12 @@ A.rdel=i=>{F.rows.splice(i,1);renderAlloc()};
 A.fill=i=>{const T=amtVal()||0,U=F.rows.reduce((s,r,j)=>j==i?s:s+(pm(r.a)||0),0);F.rows[i].a=T>U?cs(T-U):'';renderAlloc()};
 
 A.save=()=>actR(async()=>{const T=amtVal(),date=$('#fd').value,inc=F.type=='income';
- if(!T||T<=0)throw '请填写正确的金额（最多两位小数）';if(!date)throw '请选择日期';
+ if(!T||T<=0)throw '请填写正确的金额（最多两位小数）';if(!date)throw '请选择日期'; if(F.type=='transfer'||F.type=='recycle'){const tr=F.type=='transfer',o0=F.id&&S.txs.find(t=>t.id==F.id),a0=F.rows[0].t,a1=tr?F.rows[1].t:'';
+  if(!S.accounts.some(a=>a.id==a0))throw '请选择账户';
+  if(tr){if(!S.accounts.some(a=>a.id==a1))throw '请选择转入账户';if(a0==a1)throw '转出账户和转入账户不能相同';const fa=S.accounts.find(a=>a.id==a0);if(T>bal(fa))throw '转出账户余额不足（'+fmt(bal(fa))+'）'}
+  else if(!$('#fi').value.trim())throw '请填写物品名称';
+  const it=tr?'':$('#fi').value.trim(),rec={id:F.id||uid(),ts:o0?o0.ts:Date.now(),date,type:F.type,amount:T,note:$('#fn').value.trim(),cat:it,item:it,lines:tr?[{a:a0,d:-T},{a:a1,d:T}]:[{a:a0,d:T}],debts:[],goals:[]};
+  await putTx(rec);if(!S.txs.some(t=>t.id==rec.id&&t.amount==rec.amount&&t.date==rec.date))throw new Error('数据没有写入成功');resetForm();resDlg(true,okHtml(rec),'记账成功！');return}
  const R=inc?F.rows.filter(r=>String(r.a).trim()!=='').map(r=>({t:r.t,a:pm(r.a)})):[{t:F.rows[0].t,a:T}]; // 支出只选一个付款账户
  if((!R.length&&!inc)||R.some(r=>!r.a||r.a<=0))throw '请填写每一份的分配金额';
  const U=R.reduce((s,r)=>s+r.a,0);if(U>T)throw '分配金额超过总额，不能保存';if(U<T&&!inc)throw '还有 '+fmt(T-U)+' 未分配，请分配完再保存';
@@ -285,7 +303,7 @@ A.save=()=>actR(async()=>{const T=amtVal(),date=$('#fd').value,inc=F.type=='inco
  const rec={id:F.id||uid(),ts:old?old.ts:Date.now(),date,type:F.type,amount:T,note:$('#fn').value.trim(),cat:$('#fc').value,lines,debts,goals};await putTx(rec);
  if(!S.txs.some(t=>t.id==rec.id&&t.amount==rec.amount&&t.date==rec.date))throw new Error('数据没有写入成功');
  const ed=$('#edlg');if(ed){ed.close();ed.remove();render()}else resetForm();if(!ed)resDlg(true,okHtml(rec),'记账成功！')});
-const doEdit=id=>{const t=S.txs.find(x=>x.id==id);if(t.type=='expense'&&t.lines.length>1)return toast('这是旧版多账户支付的记录，无法修改，只能删除');
+const doEdit=id=>{const t=S.txs.find(x=>x.id==id);if(t.type=='transfer'||t.type=='atm')return editXfer(t);if(t.type=='recycle')return editRec(t);if(t.type=='expense'&&t.lines.length>1)return toast('这是旧版多账户支付的记录，无法修改，只能删除');
  const d=document.createElement('dialog');d.id='edlg';d.className='ed';d.innerHTML=`<h3 tabindex=-1 autofocus>编辑${TN[t.type]}</h3><div class=fg><label>日期<input type=date id=fd></label><label>金额（€）<input id=fa inputmode=decimal></label><label>分类<select id=fc></select></label><label>备注（选填）<input id=fn></label></div><div id=alloc></div><div class=row><button class=btn data-a=save>保存</button><button class="btn ghost" data-a=edcancel>取消</button></div>`;
  document.body.append(d);d.onclose=()=>d.remove();
  F={id,type:t.type,rows:[...t.lines.filter(l=>t.type!='income'||l.a!=(cashAcc()||{}).id).map(l=>({t:t.type=='income'?'a:'+l.a:l.a,a:cs(Math.abs(l.d))})),...(t.debts||[]).map(e=>({t:'d:'+e.id,a:cs(e.amt)})),...(t.goals||[]).map(e=>({t:'g:'+e.id,a:cs(e.amt)}))]};
@@ -456,7 +474,8 @@ function resDlg(ok,html,title){const d=document.createElement('dialog');d.id=ok?
  d.innerHTML=`<div class=ri>${ok?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</div><h2>${title}</h2><div class=okx>${html}</div><button type=button class=btn data-a=resx>知道了</button>`;
  document.body.append(d);d.showModal();d.onclose=()=>d.remove()}
 A.resx=(id,b)=>b.closest('dialog').close();
-const okHtml=r=>{const x=r.type=='income';return `<b class="amt ${x?'in':'ex'}">${x?'+ ':'- '}${fmt(r.amount)}</b><div class=rk><span class=s>类型</span><b>${x?'收入':'支出'}</b></div><div class=rk><span class=s>类别</span><b>${esc(r.cat||'未分类')}</b></div><div class=rk><span class=s>日期</span><b>${r.date}</b></div>`};
+const okHtml=r=>{const k=r.type,x=k=='income',rc=k=='recycle',tf=k=='transfer',ln=r.lines||[],R=(a,b)=>`<div class=rk><span class=s>${a}</span><b>${b}</b></div>`;
+ return `<b class="amt ${tf?'':(x||rc?'in':'ex')}">${tf?'':(x||rc?'+ ':'- ')}${fmt(r.amount)}</b>${R('类型',TN[k]||'')}${tf?R('转出账户',esc(an((ln.find(l=>l.d<0)||{}).a)))+R('转入账户',esc(an((ln.find(l=>l.d>0)||{}).a))):rc?R('物品',esc(r.item||r.cat))+R('收款账户',esc(an((ln[0]||{}).a))):R('类别',esc(r.cat||'未分类'))}${R('日期',r.date)}`};
 const actR=async f=>{try{await f()}catch(e){console.error(e);resDlg(false,`<p>这笔记录<b>没有保存</b>，请检查后重试。</p><p class=s>${esc(String(e&&e.message||e))}</p>`,'保存失败')}};
 // ===== 存钱目标卡片（首页与存钱页共用）：月份、已存、差额、百分比、目标 =====
 const gInfo=(g,withType)=>{const c=gCur(g),t=gT(g),p=pct(c,t),col=gcol(g),mo=g.ts?(new Date(g.ts).getMonth()+1)+'月':'',du=g.due&&!(t>0&&c>=t)?dueTxt(g):null;
@@ -475,6 +494,38 @@ A.stx=i=>{const k=stList()[+i][0];stOpen=stOpen===k?null:k;render()};
 // ---- 存钱目标截止日期 ----
 const dueTxt=g=>{const n=Math.round((caP(g.due)-caP(today()))/864e5),[y,m,d]=g.due.split('-'),lab=(y==today().slice(0,4)?'':y+'年')+(+m)+'月'+(+d)+'日';return{t:'截止 '+lab+' · '+(n>0?'还剩 '+n+' 天':n==0?'今天截止':'已过期 '+(-n)+' 天'),late:n<=7}};
 const gOrd=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(b.ts||0)-(a.ts||0); // 截止日期近的排前面，没有截止日期的在后
+// ===== 账单多选汇总 + 找零计算器（只做临时计算，不修改任何账单数据；金额全部用整数分运算）=====
+let selTx=new Set(),calcPay='';
+const fm2=c=>(c<0?'-':'')+'€'+(Math.abs(c)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const selList=()=>S.txs.filter(t=>selTx.has(t.id)&&t.type=='expense'),selSum=()=>selList().reduce((s,t)=>s+t.amount,0);
+const cleanPay=s=>{s=String(s).replace(/,/g,'.').replace(/[^\d.]/g,'');const i=s.indexOf('.');return i<0?s.slice(0,9):s.slice(0,i).slice(0,9)+'.'+s.slice(i+1).split('.')[0].slice(0,2)};
+const payCents=()=>{const v=calcPay.replace(/\.$/,'');if(!v||v=='.')return 0;const[i,d='']=v.split('.');return (+i||0)*100+ +(d+'00').slice(0,2)};
+const selBarInner=()=>{const n=selList().length;return n?`<span>已选 <b>${n}</b> 笔 · 支出合计 <b class=ex>${fm2(selSum())}</b></span><span class=nw><button class=mini data-a=calcopen>计算找零</button> <button class=mini data-a=selclr>清空选择</button></span>`:''};
+const selBarHTML=()=>`<div id=selbar class="selbar${selList().length?'':' off'}">${selBarInner()}</div>`;
+const updSel=()=>{const e=$('#selbar');if(e){e.innerHTML=selBarInner();e.classList.toggle('off',!selList().length)}};
+const upCalc=()=>{const tot=selSum(),pay=payCents(),has=calcPay!=='',chg=has?pay-tot:0;$('#cin').value=calcPay;$('#cpay').textContent=fm2(pay);$('#cchg').textContent=fm2(chg);$('#cchgw').classList.toggle('neg',has&&chg<0)};
+A.sel=(id,b)=>{b.checked?selTx.add(id):selTx.delete(id);updSel()};
+A.selclr=()=>{selTx.clear();renderList()};
+A.ck=k=>{if(k=='C')calcPay='';else if(k=='⌫')calcPay=calcPay.slice(0,-1);else calcPay=cleanPay((k=='.'&&!calcPay?'0':calcPay)+k);upCalc()};
+A.calcx=(id,b)=>b.closest('dialog').close();
+A.calcopen=()=>{if(!selList().length)return;calcPay='';const d=document.createElement('dialog');d.className='cc';
+ d.innerHTML=`<h3 tabindex=-1 autofocus>计算找零</h3><div class=cg><div><span>支出总额</span><b>${fm2(selSum())}</b></div><div><span>对方支付</span><b id=cpay>€0.00</b></div><div id=cchgw class=chg><span>需要找零</span><b id=cchg>€0.00</b></div></div><div class=cir><input id=cin inputmode=none autocomplete=off placeholder="输入支付金额（€）"><button type=button class=mini data-a=ck data-id=C>清除</button></div><div class=ckp>${['7','8','9','4','5','6','1','2','3','.','0','⌫'].map(k=>`<button type=button data-a=ck data-id="${k}">${k}</button>`).join('')}</div><button type=button class="btn ghost cl" data-a=calcx>关闭</button>`;
+ document.body.append(d);d.onclose=()=>d.remove();$('#cin').oninput=e=>{calcPay=cleanPay(e.target.value);upCalc()};
+ d.onkeydown=e=>{if(e.target.id=='cin')return;if(/^\d$/.test(e.key)||e.key=='.'||e.key==',')A.ck(e.key==','?'.':e.key);else if(e.key=='Backspace')A.ck('⌫')};upCalc();d.showModal()};
+// ===== 账户转账 + 资产回收（都在「记账」页录入，显示在「账单 → 明细」；转账/回收不计入收入或支出统计）=====
+let billType='all';const BT_MAP={all:['income','expense','recycle','transfer','atm'],income:['income'],expense:['expense'],recycle:['recycle'],transfer:['transfer','atm']};
+const bDesc=t=>{const n=t.note||'';if(t.type=='recycle')return ['回收：'+(t.item||t.cat||'物品'),'收款：'+an(t.lines[0].a),n].filter(Boolean).join(' · ');
+ if(t.type=='transfer'||t.type=='atm'){const f=t.lines.find(l=>l.d<0),o=t.lines.find(l=>l.d>0);return [f&&o?an(f.a)+' → '+an(o.a):'',n].filter(Boolean).join(' · ')}
+ return [t.cat,n].filter(Boolean).join(' · ')};
+A.btype=id=>{billType=id;renderList()};
+const editXfer=t=>{const f=t.lines.find(l=>l.d<0),o=t.lines.find(l=>l.d>0),op=accs().map(a=>[a.id,a.name]);
+ return ask('修改'+TN[t.type],[{k:'from',l:'转出账户',o:op,v:f.a},{k:'to',l:'转入账户',o:op,v:o.a},{k:'amt',l:'金额（€）',v:cs(t.amount)},{k:'date',l:'日期',t:'date',v:t.date},{k:'note',l:'备注（选填）',v:t.note}],async v=>{
+  const m=pm(v.amt);if(!m||m<=0)return'请填写正确的金额';if(v.from==v.to)return'转出账户和转入账户不能相同';if(!v.date)return'请选择日期';
+  const fa=S.accounts.find(a=>a.id==v.from),avail=bal(fa)+(f.a==v.from?t.amount:0)-(o.a==v.from?t.amount:0);if(m>avail)return'转出账户余额不足（'+fmt(avail)+'）';
+  await putTx({...t,date:v.date,amount:m,note:v.note.trim(),lines:[{a:v.from,d:-m},{a:v.to,d:m}]});render()})};
+const editRec=t=>ask('修改资产回收',[{k:'item',l:'物品名称',v:t.item||t.cat},{k:'acc',l:'收款账户',o:accs().map(a=>[a.id,a.name]),v:t.lines[0].a},{k:'amt',l:'金额（€）',v:cs(t.amount)},{k:'date',l:'日期',t:'date',v:t.date},{k:'note',l:'备注（选填）',v:t.note}],async v=>{
+ const m=pm(v.amt);if(!v.item.trim())return'请填写物品名称';if(!m||m<=0)return'请填写正确的金额';if(!v.date)return'请选择日期';
+ await putTx({...t,item:v.item.trim(),cat:v.item.trim(),date:v.date,amount:m,note:v.note.trim(),lines:[{a:v.acc,d:m}]});render()});
 document.addEventListener('change',e=>{if(e.target.id=='cra'||e.target.id=='crb'){calR={a:$('#cra').value,b:$('#crb').value};render()}});
 {const _s=A.save; // 保存（新增或编辑弹窗）
  let busy=0;A.save=async()=>{if(busy)return;busy=1;const pre=Object.fromEntries(sg('goals').map(g=>[g.id,gCur(g)]));try{await _s();sg('goals').forEach(g=>{if(pre[g.id]!=null&&pre[g.id]<gT(g)&&gCur(g)>=gT(g)){toast('恭喜！目标「'+g.name+'」已达成');const x=$('#okdlg .okx');if(x&&x.insertAdjacentHTML)x.insertAdjacentHTML('beforeend','<p class=in>恭喜！目标「'+esc(g.name)+'」已达成</p>')}})}finally{busy=0}}} // 防止连点重复记账
